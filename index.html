@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Summer Hours Tracker</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a1a;padding:24px;min-height:100vh}
+.app{max-width:720px;margin:0 auto}
+h1{font-size:22px;font-weight:500;margin-bottom:4px}
+.subtitle{font-size:13px;color:#666;margin-bottom:20px}
+.card{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:16px 20px;margin-bottom:12px}
+.metric{background:#f5f5f3;border-radius:8px;padding:12px 14px;text-align:center}
+.metric-label{font-size:12px;color:#888;margin-bottom:2px}
+.metric-val{font-size:20px;font-weight:500}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.btn{padding:7px 14px;font-size:13px;cursor:pointer;border-radius:8px;border:1px solid #ddd;background:#fff;color:#1a1a1a;font-family:inherit}
+.btn:hover{background:#f5f5f3}
+.btn:disabled{opacity:.35;cursor:default}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-danger{color:#c0392b;border-color:#e8b4b0}
+.btn-danger:hover{background:#fdf0f0}
+.btn-primary{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.btn-primary:hover{background:#333}
+.btn-ghost{padding:6px 10px;font-size:13px;cursor:pointer;border-radius:8px;border:none;background:transparent;color:#888;font-family:inherit}
+.btn-ghost:hover{background:#f0f0ee;color:#1a1a1a}
+.sitter-tab{padding:6px 14px;font-size:13px;border-radius:20px;border:1px solid #ddd;background:#fff;color:#666;cursor:pointer;margin-right:6px;margin-bottom:6px;font-family:inherit}
+.sitter-tab.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:20px;background:#e8f0fe;color:#1a56db;margin-left:5px}
+.entry-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #f0f0ee;font-size:13px}
+.entry-row:last-child{border-bottom:none}
+.paid-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 10px;border-radius:20px;cursor:pointer;border:1px solid;font-weight:500;white-space:nowrap;font-family:inherit}
+.paid-badge.paid{background:#f0faf4;color:#1a7a3c;border-color:#a8d8b8}
+.paid-badge.unpaid{background:#fffbf0;color:#b45309;border-color:#f5d48a}
+.week-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.week-title{font-size:15px;font-weight:500;text-align:center;flex:1}
+.week-sub{font-size:12px;color:#888;text-align:center;margin-top:3px}
+.empty-week{color:#aaa;font-size:13px;padding:2rem 0;text-align:center}
+.summer-section{margin-top:24px;padding-top:20px;border-top:1px solid #e5e5e5}
+.confirm-box{background:#fdf0f0;border:1px solid #e8b4b0;border-radius:8px;padding:12px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
+.manage-bar{background:#f5f5f3;border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.manage-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+input,select{font-family:inherit;font-size:13px;padding:7px 10px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#1a1a1a;width:100%}
+input:focus{outline:none;border-color:#888}
+label{font-size:13px;color:#666;display:block;margin-bottom:4px}
+.row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.status-badge{font-size:11px;padding:2px 8px;border-radius:20px}
+.status-now{background:#e8f0fe;color:#1a56db}
+.status-upcoming{background:#f5f5f3;color:#888}
+.status-paid{background:#f0faf4;color:#1a7a3c}
+.status-unpaid{background:#fffbf0;color:#b45309}
+.sync-bar{display:flex;align-items:center;gap:8px;font-size:12px;color:#888;margin-bottom:16px;padding:8px 12px;background:#fff;border:1px solid #e5e5e5;border-radius:8px}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#ccc;flex-shrink:0}
+.sync-dot.ok{background:#1a7a3c}
+.sync-dot.err{background:#c0392b}
+.sync-dot.saving{background:#b45309;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+#auth-screen{text-align:center;padding:60px 20px}
+#auth-screen h2{font-size:20px;font-weight:500;margin-bottom:8px}
+#auth-screen p{font-size:14px;color:#666;margin-bottom:24px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- Auth screen -->
+<div id="auth-screen">
+  <h2>Summer Hours Tracker</h2>
+  <p>Sign in with Google to load your data</p>
+  <div id="g_id_onload"
+    data-client_id="965107965710-9669dn4ltk2s2dov816kbuocqt6o02qb.apps.googleusercontent.com"
+    data-callback="onGoogleSignIn"
+    data-auto_prompt="true">
+  </div>
+  <div class="g_id_signin" data-type="standard" data-size="large" data-theme="outline" data-text="sign_in_with" data-shape="rectangular"></div>
+  <p style="font-size:12px;color:#aaa;margin-top:16px">Data is stored privately in your Google Drive</p>
+</div>
+
+<!-- Main app (hidden until signed in) -->
+<div id="app-screen" style="display:none">
+
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+  <div>
+    <h1>Summer hours tracker</h1>
+    <p class="subtitle" id="top-sub"></p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <span id="user-name" style="font-size:12px;color:#888"></span>
+    <button class="btn btn-sm" onclick="signOut()">Sign out</button>
+    <button class="btn" id="btn-today">&#128197; Today</button>
+    <button class="btn btn-primary" id="btn-toggle-log">+ Log hours</button>
+  </div>
+</div>
+
+<div class="sync-bar">
+  <div class="sync-dot" id="sync-dot"></div>
+  <span id="sync-status">Connecting...</span>
+</div>
+
+<div id="sitter-tabs" style="margin-bottom:8px"></div>
+
+<div id="manage-bar" class="manage-bar" style="display:none">
+  <div class="manage-row">
+    <span id="manage-label" style="font-size:13px;font-weight:500"></span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-sm" id="mb-rate">&#9998; Change rate</button>
+      <button class="btn btn-sm" id="mb-rename">&#128393; Rename</button>
+      <button class="btn btn-sm btn-danger" id="mb-delete">&#128465; Delete sitter</button>
+    </div>
+  </div>
+  <div id="dc" class="confirm-box" style="display:none">
+    <span style="flex:1;font-size:13px;color:#c0392b;font-weight:500" id="dc-msg"></span>
+    <button class="btn btn-sm btn-danger" id="dc-yes">Yes, delete everything</button>
+    <button class="btn btn-sm" id="dc-no">Cancel</button>
+  </div>
+  <div id="rf" style="display:none;margin-top:10px">
+    <div class="row">
+      <div><label>New rate ($/hr)</label><input type="number" id="rf-val" step="0.5" min="0" style="width:120px"></div>
+      <div style="padding-top:20px;display:flex;gap:8px">
+        <button class="btn btn-sm btn-primary" id="rf-save">Save</button>
+        <button class="btn btn-sm" id="rf-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <div id="nf" style="display:none;margin-top:10px">
+    <div class="row">
+      <div style="flex:1"><label>New name</label><input type="text" id="nf-val" style="max-width:240px"></div>
+      <div style="padding-top:20px;display:flex;gap:8px">
+        <button class="btn btn-sm btn-primary" id="nf-save">Save</button>
+        <button class="btn btn-sm" id="nf-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="log-form" class="card" style="display:none;margin-bottom:12px">
+  <p style="font-size:14px;font-weight:500;margin-bottom:12px;color:#666" id="log-form-title">Log hours</p>
+  <div class="row">
+    <div style="min-width:120px"><label>Date</label><input type="date" id="log-date"></div>
+    <div style="min-width:80px"><label>Start</label><input type="time" id="log-start"></div>
+    <div style="min-width:80px"><label>End</label><input type="time" id="log-end"></div>
+    <div style="min-width:80px"><label>Hours (manual)</label><input type="number" id="log-hours" step="0.25" min="0" placeholder="or type hrs"></div>
+    <div style="min-width:90px"><label>Extra pay ($/hr)</label><input type="number" id="log-extra-rate" step="0.50" min="0" placeholder="e.g. 5"></div>
+    <div style="min-width:80px"><label>Extra hrs</label><input type="number" id="log-extra-hrs" step="0.25" min="0" placeholder="hrs"></div>
+    <div style="min-width:120px"><label>Extra note</label><input type="text" id="log-extra-note" placeholder="e.g. watching friend"></div>
+    <div style="flex:2;min-width:120px"><label>Note</label><input type="text" id="log-note" placeholder="optional"></div>
+  </div>
+  <div class="row" style="margin-top:8px;padding-top:8px;border-top:1px solid #f0f0ee">
+    <div style="min-width:100px"><label>Reimburse ($)</label><input type="number" id="log-reimb" step="0.01" min="0" placeholder="e.g. 12.50"></div>
+    <div style="flex:2;min-width:180px"><label>Reimburse note</label><input type="text" id="log-reimb-note" placeholder="e.g. lunch, zoo tickets"></div>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <div><label>&nbsp;</label>
+      <button class="btn btn-primary" id="btn-add-entry" style="margin-right:6px">Save</button>
+      <button class="btn" id="btn-cancel-log">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="no-sitters" style="display:none;color:#aaa;font-size:13px;padding:3rem 0;text-align:center">
+  No sitters yet — add one to get started
+</div>
+
+<div id="main-panel" style="display:none">
+  <div class="card">
+    <div class="week-nav">
+      <button class="btn-ghost" id="btn-prev">&#8249;</button>
+      <div>
+        <div class="week-title" id="week-title">—</div>
+        <div class="week-sub" id="week-badge"></div>
+      </div>
+      <button class="btn-ghost" id="btn-next">&#8250;</button>
+    </div>
+    <div class="grid4" id="week-stats"></div>
+    <div id="week-log"></div>
+  </div>
+  <div class="summer-section">
+    <p style="font-size:15px;font-weight:500;margin-bottom:12px">Summer overview</p>
+    <div id="summer-week-list"></div>
+    <div id="summer-totals"></div>
+  </div>
+</div>
+
+<div id="add-sitter-form" class="card" style="display:none;margin-top:12px">
+  <p style="font-size:14px;font-weight:500;margin-bottom:12px">Add a babysitter</p>
+  <div class="row">
+    <div style="min-width:140px"><label>Name</label><input type="text" id="ns-name" placeholder="e.g. Emma"></div>
+    <div style="min-width:120px"><label>Hourly rate ($)</label><input type="number" id="ns-rate" step="0.5" min="0" placeholder="e.g. 18"></div>
+    <div><label>&nbsp;</label>
+      <button class="btn btn-primary" id="btn-save-sitter">Save</button>
+      <button class="btn" id="btn-cancel-sitter" style="margin-left:6px">Cancel</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- end app-screen -->
+</div><!-- end .app -->
+
+<script>
+var CLIENT_ID='965107965710-9669dn4ltk2s2dov816kbuocqt6o02qb.apps.googleusercontent.com';
+var OLIVIA_ID='olivia-schmidt-2026';
+var RATE=20;
+var CAL=[
+  {date:'2026-06-04',start:'11:00',end:'17:00',hrs:6},{date:'2026-06-05',start:'10:00',end:'16:00',hrs:6},
+  {date:'2026-06-08',start:'10:00',end:'16:00',hrs:6},{date:'2026-06-09',start:'10:00',end:'16:00',hrs:6},
+  {date:'2026-06-10',start:'10:00',end:'16:00',hrs:6},{date:'2026-06-15',start:'12:30',end:'17:00',hrs:4.5},
+  {date:'2026-06-16',start:'12:30',end:'17:00',hrs:4.5},{date:'2026-06-17',start:'12:30',end:'17:00',hrs:4.5},
+  {date:'2026-06-22',start:'12:30',end:'17:00',hrs:4.5},{date:'2026-06-23',start:'12:30',end:'17:00',hrs:4.5},
+  {date:'2026-06-29',start:'12:30',end:'17:00',hrs:4.5},{date:'2026-06-30',start:'12:30',end:'17:00',hrs:4.5},
+  {date:'2026-07-01',start:'12:30',end:'17:00',hrs:4.5},{date:'2026-07-02',start:'12:30',end:'17:00',hrs:4.5},
+  {date:'2026-07-03',start:'12:30',end:'17:00',hrs:4.5},{date:'2026-07-06',start:'10:00',end:'16:00',hrs:6},
+  {date:'2026-07-07',start:'10:00',end:'16:00',hrs:6},{date:'2026-07-08',start:'10:00',end:'16:00',hrs:6},
+  {date:'2026-07-09',start:'10:00',end:'16:00',hrs:6},{date:'2026-07-10',start:'10:00',end:'16:00',hrs:6},
+  {date:'2026-07-13',start:'12:30',end:'17:00',hrs:4.5},{date:'2026-07-14',start:'12:30',end:'17:00',hrs:4.5},
+  {date:'2026-07-15',start:'12:30',end:'17:00',hrs:4.5},{date:'2026-07-16',start:'12:30',end:'17:00',hrs:4.5},
+  {date:'2026-07-17',start:'12:30',end:'17:00',hrs:4.5},{date:'2026-07-20',start:'12:30',end:'17:00',hrs:4.5},
+  {date:'2026-07-21',start:'12:30',end:'17:00',hrs:4.5},{date:'2026-07-22',start:'12:30',end:'17:00',hrs:4.5},
+  {date:'2026-07-23',start:'12:30',end:'17:00',hrs:4.5},{date:'2026-07-24',start:'12:30',end:'17:00',hrs:4.5},
+  {date:'2026-07-27',start:'10:00',end:'16:00',hrs:6},{date:'2026-07-28',start:'10:00',end:'16:00',hrs:6},
+  {date:'2026-07-29',start:'10:00',end:'16:00',hrs:6},{date:'2026-07-30',start:'10:00',end:'16:00',hrs:6},
+  {date:'2026-07-31',start:'10:00',end:'16:00',hrs:6},{date:'2026-08-03',start:'10:00',end:'16:00',hrs:6},
+  {date:'2026-08-04',start:'10:00',end:'16:00',hrs:6},{date:'2026-08-05',start:'10:00',end:'16:00',hrs:6},
+  {date:'2026-08-06',start:'10:00',end:'16:00',hrs:6},{date:'2026-08-07',start:'10:00',end:'16:00',hrs:6},
+  {date:'2026-08-10',start:'10:00',end:'16:00',hrs:6},{date:'2026-08-11',start:'10:00',end:'16:00',hrs:6},
+  {date:'2026-08-12',start:'10:00',end:'16:00',hrs:6},{date:'2026-08-13',start:'10:00',end:'16:00',hrs:6},
+  {date:'2026-08-14',start:'10:00',end:'16:00',hrs:6}
+];
+
+var sitters=[];
+var entries=[];
+var paidWeeks={};
+var activeSitter=null;
+var manageOpen=false;
+var currentWeekMon=null;
+var accessToken=null;
+var driveFileId=null;
+var saveTimer=null;
+
+// ── Google Auth ──────────────────────────────────────────
+function onGoogleSignIn(response){
+  var credential=response.credential;
+  var payload=JSON.parse(atob(credential.split('.')[1]));
+  el('user-name').textContent=payload.name||payload.email;
+  // Exchange id_token for access token via token endpoint
+  fetch('https://oauth2.googleapis.com/token',{
+    method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:'grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion='+credential
+  }).then(function(r){return r.json();}).then(function(d){
+    if(d.access_token){
+      accessToken=d.access_token;
+      afterAuth();
+    } else {
+      // Fallback: use GIS token client for access token
+      requestAccessToken();
+    }
+  }).catch(function(){requestAccessToken();});
+}
+
+var tokenClient=null;
+function requestAccessToken(){
+  if(!tokenClient){
+    tokenClient=google.accounts.oauth2.initTokenClient({
+      client_id:CLIENT_ID,
+      scope:'https://www.googleapis.com/auth/drive.appdata',
+      callback:function(resp){
+        if(resp.access_token){
+          accessToken=resp.access_token;
+          afterAuth();
+        }
+      }
+    });
+  }
+  tokenClient.requestAccessToken();
+}
+
+function signOut(){
+  google.accounts.id.disableAutoSelect();
+  accessToken=null;driveFileId=null;
+  el('auth-screen').style.display='';
+  el('app-screen').style.display='none';
+}
+
+function afterAuth(){
+  el('auth-screen').style.display='none';
+  el('app-screen').style.display='';
+  setSyncStatus('loading','Loading data...');
+  loadFromDrive();
+}
+
+// ── Google Drive appdata ─────────────────────────────────
+function setSyncStatus(state,msg){
+  var dot=el('sync-dot');
+  dot.className='sync-dot';
+  if(state==='ok') dot.classList.add('ok');
+  else if(state==='err') dot.classList.add('err');
+  else if(state==='saving') dot.classList.add('saving');
+  el('sync-status').textContent=msg;
+}
+
+function loadFromDrive(){
+  fetch("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id,name)&pageSize=10",{
+    headers:{Authorization:'Bearer '+accessToken}
+  }).then(function(r){return r.json();}).then(function(d){
+    var files=(d.files||[]).filter(function(f){return f.name==='bb_data.json';});
+    if(files.length>0){
+      driveFileId=files[0].id;
+      return fetch('https://www.googleapis.com/drive/v3/files/'+driveFileId+'?alt=media',{
+        headers:{Authorization:'Bearer '+accessToken}
+      }).then(function(r){return r.json();}).then(function(data){
+        sitters=data.sitters||[];
+        entries=data.entries||[];
+        paidWeeks=data.paidWeeks||{};
+        seedCalendar();
+        activeSitter=sitters.length?sitters[0].id:null;
+        currentWeekMon=getMonday(todayStr());
+        setSyncStatus('ok','Synced with Google Drive');
+        renderAll();
+      });
+    } else {
+      // No file yet — seed and create
+      seedCalendar();
+      activeSitter=OLIVIA_ID;
+      currentWeekMon=getMonday(todayStr());
+      renderAll();
+      saveToDrive();
+    }
+  }).catch(function(e){
+    setSyncStatus('err','Drive error — using local data');
+    seedCalendar();
+    activeSitter=OLIVIA_ID;
+    currentWeekMon=getMonday(todayStr());
+    renderAll();
+  });
+}
+
+function saveToDrive(){
+  if(!accessToken){return;}
+  setSyncStatus('saving','Saving...');
+  var body=JSON.stringify({sitters:sitters,entries:entries,paidWeeks:paidWeeks});
+  var doSave;
+  if(driveFileId){
+    doSave=fetch('https://www.googleapis.com/upload/drive/v3/files/'+driveFileId+'?uploadType=media',{
+      method:'PATCH',
+      headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},
+      body:body
+    });
+  } else {
+    var meta=JSON.stringify({name:'bb_data.json',parents:['appDataFolder']});
+    var boundary='bb_boundary_xyz';
+    var mp='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+'\r\n'
+      +'--'+boundary+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+boundary+'--';
+    doSave=fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{
+      method:'POST',
+      headers:{Authorization:'Bearer '+accessToken,'Content-Type':'multipart/related; boundary='+boundary},
+      body:mp
+    }).then(function(r){return r.json();}).then(function(d){
+      driveFileId=d.id;
+      return {ok:true};
+    });
+  }
+  (doSave.then?doSave:Promise.resolve(doSave)).then(function(){
+    setSyncStatus('ok','Saved \u2014 '+new Date().toLocaleTimeString());
+  }).catch(function(){
+    setSyncStatus('err','Save failed');
+  });
+}
+
+function persist(){
+  if(saveTimer) clearTimeout(saveTimer);
+  saveTimer=setTimeout(saveToDrive,1200);
+}
+
+// ── Data helpers ─────────────────────────────────────────
+function seedCalendar(){
+  if(!sitters.find(function(s){return s.id===OLIVIA_ID;}))
+    sitters.push({id:OLIVIA_ID,name:'Olivia Schmidt',rate:RATE});
+  var ex={};entries.filter(function(e){return e.sid===OLIVIA_ID&&e.fromCal;}).forEach(function(e){ex[e.date]=1;});
+  CAL.forEach(function(c){
+    if(!ex[c.date]) entries.push({id:'cal-'+c.date,sid:OLIVIA_ID,date:c.date,hrs:c.hrs,pay:Math.round(c.hrs*RATE*100)/100,note:'',start:c.start,end:c.end,fromCal:true});
+  });
+  entries.sort(function(a,b){return a.date>b.date?-1:1;});
+}
+
+function el(id){return document.getElementById(id);}
+function todayStr(){return new Date().toISOString().split('T')[0];}
+function getMonday(d){var dt=new Date(d+'T12:00:00'),day=dt.getDay();dt.setDate(dt.getDate()-day+(day===0?-6:1));return dt.toISOString().split('T')[0];}
+function addDays(d,n){var dt=new Date(d+'T12:00:00');dt.setDate(dt.getDate()+n);return dt.toISOString().split('T')[0];}
+function weekLabel(mon){var m=new Date(mon+'T12:00:00'),sun=new Date(m);sun.setDate(m.getDate()+6);var f=function(d){return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});};return f(m)+' \u2013 '+f(sun);}
+function fmtDate(s){return new Date(s+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});}
+function paidKey(sid,mon){return sid+'::'+mon;}
+function isPaid(sid,mon){return !!paidWeeks[paidKey(sid,mon)];}
+function allWeeks(sid){var ws={};entries.filter(function(e){return e.sid===sid;}).forEach(function(e){ws[getMonday(e.date)]=1;});return Object.keys(ws).sort();}
+
+// ── Manage bar ───────────────────────────────────────────
+function hideMBPanels(){el('dc').style.display='none';el('rf').style.display='none';el('nf').style.display='none';}
+function closeManage(){manageOpen=false;el('manage-bar').style.display='none';hideMBPanels();}
+
+function openManage(){
+  var s=sitters.find(function(x){return x.id===activeSitter;});
+  if(!s) return;
+  manageOpen=true;hideMBPanels();
+  el('manage-label').textContent='Managing: '+s.name;
+  el('manage-bar').style.display='block';
+  el('mb-delete').onclick=function(){
+    hideMBPanels();
+    el('dc-msg').textContent='Delete '+s.name+' and all their records? This cannot be undone.';
+    el('dc').style.display='flex';
+  };
+  el('dc-yes').onclick=function(){
+    var sid=s.id;
+    entries=entries.filter(function(e){return e.sid!==sid;});
+    sitters=sitters.filter(function(x){return x.id!==sid;});
+    activeSitter=sitters.length?sitters[0].id:null;
+    currentWeekMon=getMonday(todayStr());
+    manageOpen=false;el('manage-bar').style.display='none';
+    persist();renderAll();
+  };
+  el('dc-no').onclick=function(){el('dc').style.display='none';};
+  el('mb-rate').onclick=function(){hideMBPanels();el('rf-val').value=s.rate;el('rf').style.display='block';};
+  el('rf-save').onclick=function(){
+    var r=parseFloat(el('rf-val').value);if(isNaN(r)||r<0) return;
+    var cutoff=currentWeekMon;
+    s.rate=r;
+    entries.forEach(function(e){if(e.sid===s.id&&e.date>=cutoff){e.pay=Math.round(e.hrs*r*100)/100;}});
+    persist();closeManage();renderAll();
+  };
+  el('rf-cancel').onclick=function(){el('rf').style.display='none';};
+  el('mb-rename').onclick=function(){hideMBPanels();el('nf-val').value=s.name;el('nf').style.display='block';el('nf-val').focus();};
+  el('nf-save').onclick=function(){var n=el('nf-val').value.trim();if(!n) return;s.name=n;persist();closeManage();renderAll();};
+  el('nf-cancel').onclick=function(){el('nf').style.display='none';};
+}
+
+// ── Render ───────────────────────────────────────────────
+function renderAll(){renderTabs();if(activeSitter){renderWeek();renderSummer();}}
+
+function renderTabs(){
+  var tabsEl=el('sitter-tabs');tabsEl.innerHTML='';
+  var hasSitters=sitters.length>0;
+  el('no-sitters').style.display=hasSitters?'none':'';
+  el('main-panel').style.display=(hasSitters&&activeSitter)?'':'none';
+  if(!hasSitters){el('manage-bar').style.display='none';el('top-sub').textContent='';return;}
+  sitters.forEach(function(s){
+    var b=document.createElement('button');
+    b.className='sitter-tab'+(activeSitter===s.id?' active':'');
+    b.innerHTML=s.name+'<span class="tag">$'+s.rate+'/hr</span>';
+    b.addEventListener('click',function(){
+      if(activeSitter!==s.id){activeSitter=s.id;currentWeekMon=getMonday(todayStr());closeManage();renderAll();}
+    });
+    tabsEl.appendChild(b);
+  });
+  var gearBtn=document.createElement('button');
+  gearBtn.className='sitter-tab';gearBtn.textContent='\u2699 Manage';
+  gearBtn.addEventListener('click',function(){if(manageOpen){closeManage();}else{openManage();}});
+  tabsEl.appendChild(gearBtn);
+  var addBtn=document.createElement('button');
+  addBtn.className='sitter-tab';addBtn.textContent='+ Add sitter';
+  addBtn.addEventListener('click',function(){closeManage();el('add-sitter-form').style.display='';});
+  tabsEl.appendChild(addBtn);
+  var s=sitters.find(function(x){return x.id===activeSitter;});
+  el('top-sub').textContent=s?s.name+' \u00b7 $'+s.rate+'/hr':'';
+}
+
+function renderWeek(){
+  if(!activeSitter) return;
+  var sid=activeSitter,mon=currentWeekMon,sun=addDays(mon,6);
+  var today=todayStr(),isNow=getMonday(today)===mon,isFut=mon>getMonday(today);
+  var weeks=allWeeks(sid);
+  el('btn-prev').disabled=!weeks.length||mon<=weeks[0];
+  el('btn-next').disabled=!weeks.length||mon>=weeks[weeks.length-1];
+  el('btn-prev').onclick=function(){currentWeekMon=addDays(mon,-7);renderWeek();renderSummer();};
+  el('btn-next').onclick=function(){currentWeekMon=addDays(mon,7);renderWeek();renderSummer();};
+  el('week-title').textContent=weekLabel(mon);
+  var paid=isPaid(sid,mon);
+  var wes=entries.filter(function(e){return e.sid===sid&&e.date>=mon&&e.date<=sun;});
+  var wh=wes.reduce(function(a,e){return a+e.hrs;},0);
+  var wp=wes.reduce(function(a,e){return a+e.pay+(e.extra||0)+(e.reimb||0);},0);
+  var s=sitters.find(function(x){return x.id===sid;});
+  var badge='';
+  if(isNow) badge='<span class="status-badge status-now">current week</span>';
+  else if(isFut) badge='<span class="status-badge status-upcoming">upcoming</span>';
+  else if(paid) badge='<span class="status-badge status-paid">&#10003; paid</span>';
+  else if(wh>0) badge='<span class="status-badge status-unpaid">unpaid</span>';
+  el('week-badge').innerHTML=badge;
+  el('week-stats').innerHTML='<div class="metric"><div class="metric-label">Days</div><div class="metric-val">'+wes.length+'</div></div>'
+    +'<div class="metric"><div class="metric-label">Hours</div><div class="metric-val">'+wh.toFixed(1)+'h</div></div>'
+    +'<div class="metric"><div class="metric-label">Pay</div><div class="metric-val">$'+wp.toFixed(2)+'</div></div>'
+    +'<div class="metric"><div class="metric-label">Rate</div><div class="metric-val">$'+(s?s.rate:RATE)+'/hr</div></div>';
+  var logEl=el('week-log');
+  if(!wes.length){logEl.innerHTML='<div class="empty-week">No sessions this week</div>';return;}
+  var sorted=wes.slice().sort(function(a,b){return a.date>b.date?1:-1;});
+  var frag=document.createDocumentFragment();
+  sorted.forEach(function(e){
+    var wrap=document.createElement('div');
+    var row=document.createElement('div');row.className='entry-row';
+    var cal=e.fromCal?'<span style="font-size:11px;color:#1a56db;margin-left:3px">&#128197;</span>':'';
+    var time=e.start&&e.end?'<span style="color:#aaa">'+e.start+'\u2013'+e.end+'</span>':'';
+    var extraPay=e.extra||0;
+    var extraBadge=extraPay>0?'<span style="font-size:11px;background:#fef9ec;color:#b45309;border:1px solid #f5d48a;border-radius:20px;padding:1px 7px;margin-left:4px">+$'+extraPay.toFixed(2)+(e.extraNote?' '+e.extraNote:'')+'</span>':'';
+    var reimb=e.reimb||0;
+    var reimbBadge=reimb>0?'<span style="font-size:11px;background:#f0f4ff;color:#3b5bdb;border:1px solid #bac8ff;border-radius:20px;padding:1px 7px;margin-left:4px">&#128190; $'+reimb.toFixed(2)+(e.reimbNote?' '+e.reimbNote:'')+'</span>':'';
+    var totalPay=e.pay+extraPay+reimb;
+    row.innerHTML='<span style="width:100px;flex-shrink:0;color:#888;font-size:13px">'+fmtDate(e.date)+'</span>'
+      +'<span style="width:50px;flex-shrink:0;font-weight:500">'+e.hrs.toFixed(1)+'h'+cal+'</span>'
+      +'<span style="flex:1;color:#aaa">'+time+(e.note?' &middot; '+e.note:'')+'</span>'
+      +extraBadge+reimbBadge
+      +'<span style="width:66px;text-align:right;color:'+(paid?'#1a7a3c':'#888')+'">'+(paid?'&#10003; ':'')+'$'+totalPay.toFixed(2)+'</span>'
+      +'<button class="btn btn-sm" style="margin-left:4px" title="Edit" data-action="edit">&#9998;</button>'
+      +'<button class="btn btn-sm btn-danger" style="margin-left:2px" title="Delete" data-action="del">&#128465;</button>';
+    var ef=document.createElement('div');
+    ef.style.cssText='display:none;background:#f9f9f8;border-radius:8px;padding:12px;margin-bottom:4px';
+    ef.innerHTML='<div class="row">'
+      +'<div style="min-width:120px"><label>Date</label><input type="date" class="ef-date" value="'+e.date+'"></div>'
+      +'<div style="min-width:80px"><label>Start</label><input type="time" class="ef-start" value="'+(e.start||'')+'"></div>'
+      +'<div style="min-width:80px"><label>End</label><input type="time" class="ef-end" value="'+(e.end||'')+'"></div>'
+      +'<div style="min-width:80px"><label>Hours (manual)</label><input type="number" class="ef-hrs" step="0.25" min="0" value="'+(e.start&&e.end?'':e.hrs)+'" placeholder="or type hrs"></div>'
+      +'<div style="min-width:90px"><label>Extra pay ($/hr)</label><input type="number" class="ef-extra-rate" step="0.5" min="0" value="'+(e.extraRate||'')+'"></div>'
+      +'<div style="min-width:80px"><label>Extra hrs</label><input type="number" class="ef-extra-hrs" step="0.25" min="0" value="'+(e.extraHrs||'')+'"></div>'
+      +'<div style="min-width:120px"><label>Extra note</label><input type="text" class="ef-extra-note" value="'+(e.extraNote||'')+'"></div>'
+      +'<div style="flex:2;min-width:120px"><label>Note</label><input type="text" class="ef-note" value="'+(e.note||'')+'"></div>'
+      +'</div><div class="row" style="margin-top:8px;padding-top:8px;border-top:1px solid #ebebeb">'
+      +'<div style="min-width:100px"><label>Reimburse ($)</label><input type="number" class="ef-reimb" step="0.01" min="0" value="'+(e.reimb||'')+'"></div>'
+      +'<div style="flex:2;min-width:180px"><label>Reimburse note</label><input type="text" class="ef-reimb-note" value="'+(e.reimbNote||'')+'"></div>'
+      +'<div><label>&nbsp;</label><button class="btn btn-primary btn-sm ef-save" style="margin-right:6px">Save</button><button class="btn btn-sm ef-cancel">Cancel</button></div>'
+      +'</div>';
+    wrap.appendChild(ef);wrap.appendChild(row);
+    row.querySelector('[data-action="edit"]').addEventListener('click',function(){ef.style.display=ef.style.display==='none'?'block':'none';});
+    row.querySelector('[data-action="del"]').addEventListener('click',function(){
+      entries=entries.filter(function(x){return x.id!==e.id;});
+      persist();renderWeek();renderSummer();
+    });
+    ef.querySelector('.ef-cancel').addEventListener('click',function(){ef.style.display='none';});
+    ef.querySelector('.ef-save').addEventListener('click',function(){
+      var s2=sitters.find(function(x){return x.id===sid;});
+      var newDate=ef.querySelector('.ef-date').value||e.date;
+      var newStart=ef.querySelector('.ef-start').value,newEnd=ef.querySelector('.ef-end').value;
+      var manVal=ef.querySelector('.ef-hrs').value,newHrs=e.hrs;
+      if(newStart&&newEnd){var p1=newStart.split(':'),p2=newEnd.split(':');var calc=(parseInt(p2[0])*60+parseInt(p2[1])-parseInt(p1[0])*60-parseInt(p1[1]))/60;if(calc>0) newHrs=Math.round(calc*100)/100;}
+      else if(manVal&&parseFloat(manVal)>0){newHrs=Math.round(parseFloat(manVal)*100)/100;}
+      var newExtraRate=parseFloat(ef.querySelector('.ef-extra-rate').value)||0;
+      var newExtraHrs=parseFloat(ef.querySelector('.ef-extra-hrs').value)||0;
+      var newExtra=newExtraRate&&newExtraHrs?Math.round(newExtraRate*newExtraHrs*100)/100:0;
+      var newReimb=parseFloat(ef.querySelector('.ef-reimb').value)||0;
+      e.date=newDate;e.start=newStart;e.end=newEnd;e.hrs=newHrs;
+      e.pay=Math.round(newHrs*(s2?s2.rate:RATE)*100)/100;
+      e.extra=newExtra;e.extraRate=newExtraRate;e.extraHrs=newExtraHrs;
+      e.extraNote=ef.querySelector('.ef-extra-note').value.trim();
+      e.note=ef.querySelector('.ef-note').value.trim();
+      e.reimb=newReimb;e.reimbNote=ef.querySelector('.ef-reimb-note').value.trim();
+      entries.sort(function(a,b){return a.date>b.date?-1:1;});
+      persist();renderWeek();renderSummer();
+    });
+    frag.appendChild(wrap);
+  });
+  if(wh>0&&!isFut){
+    var footer=document.createElement('div');
+    footer.style.cssText='display:flex;justify-content:flex-end;padding-top:10px;margin-top:4px;border-top:1px solid #f0f0ee';
+    var pb=document.createElement('button');pb.className='paid-badge '+(paid?'paid':'unpaid');
+    pb.innerHTML=paid?'&#10003; Paid &mdash; click to undo':'&#9202; Mark as paid';
+    var capMon=mon,capSid=sid;
+    pb.addEventListener('click',function(){paidWeeks[paidKey(capSid,capMon)]=!paidWeeks[paidKey(capSid,capMon)];persist();renderWeek();renderSummer();});
+    footer.appendChild(pb);frag.appendChild(footer);
+  }
+  logEl.innerHTML='';logEl.appendChild(frag);
+}
+
+function renderSummer(){
+  if(!activeSitter) return;
+  var sid=activeSitter,weeks=allWeeks(sid);
+  var listEl=el('summer-week-list'),totalsEl=el('summer-totals');
+  if(!weeks.length){listEl.innerHTML='';totalsEl.innerHTML='';return;}
+  var tHrs=0,tPay=0,tOwed=0;
+  var frag=document.createDocumentFragment();
+  var hdr=document.createElement('div');
+  hdr.style.cssText='display:flex;gap:8px;padding:0 0 6px;border-bottom:1px solid #e5e5e5;font-size:12px;color:#aaa;font-weight:500;margin-bottom:2px';
+  hdr.innerHTML='<span style="flex:1">Week</span><span style="width:46px;text-align:right">Hours</span><span style="width:60px;text-align:right">Pay</span><span style="width:68px;text-align:right">Status</span>';
+  frag.appendChild(hdr);
+  weeks.forEach(function(mon){
+    var sun=addDays(mon,6);
+    var wes=entries.filter(function(e){return e.sid===sid&&e.date>=mon&&e.date<=sun;});
+    var wh=wes.reduce(function(a,e){return a+e.hrs;},0);
+    var wp=wes.reduce(function(a,e){return a+e.pay+(e.extra||0)+(e.reimb||0);},0);
+    var paid=isPaid(sid,mon);
+    tHrs+=wh;tPay+=wp;if(!paid) tOwed+=wp;
+    var isNow=getMonday(todayStr())===mon,isFut=mon>getMonday(todayStr());
+    var sc=paid?'#1a7a3c':(isFut?'#aaa':'#b45309');
+    var st=paid?'Paid':(isFut?'Upcoming':(wh>0?'Unpaid':'\u2014'));
+    var row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f5f5f3;font-size:13px;cursor:pointer';
+    if(isNow) row.style.fontWeight='500';
+    row.innerHTML='<span style="flex:1;color:'+(isNow?'#1a1a1a':'#555')+'">'+weekLabel(mon)+(isNow?' <span style="font-size:11px;color:#1a56db">(now)</span>':'')+'</span>'
+      +'<span style="width:46px;text-align:right;color:'+(wh?'#1a1a1a':'#ccc')+'">'+(wh?wh.toFixed(1)+'h':'\u2014')+'</span>'
+      +'<span style="width:60px;text-align:right;color:'+(wh?'#1a1a1a':'#ccc')+'">'+(wh?'$'+wp.toFixed(2):'\u2014')+'</span>'
+      +'<span style="width:68px;text-align:right;color:'+sc+';font-size:12px">'+st+'</span>';
+    var capMon=mon;
+    row.addEventListener('click',function(){currentWeekMon=capMon;renderWeek();window.scrollTo({top:0,behavior:'smooth'});});
+    frag.appendChild(row);
+  });
+  listEl.innerHTML='';listEl.appendChild(frag);
+  var tPaid=tPay-tOwed;
+  totalsEl.innerHTML='<div class="grid5" style="margin-top:16px">'
+    +'<div class="metric"><div class="metric-label">Total sessions</div><div class="metric-val">'+entries.filter(function(e){return e.sid===sid;}).length+'</div></div>'
+    +'<div class="metric"><div class="metric-label">Total hours</div><div class="metric-val">'+tHrs.toFixed(1)+'h</div></div>'
+    +'<div class="metric"><div class="metric-label">Total earned</div><div class="metric-val">$'+tPay.toFixed(2)+'</div></div>'
+    +'<div class="metric"><div class="metric-label">Total paid</div><div class="metric-val" style="color:#1a7a3c">$'+tPaid.toFixed(2)+'</div></div>'
+    +'<div class="metric"><div class="metric-label">Still owed</div><div class="metric-val" style="color:'+(tOwed>0?'#b45309':'#1a7a3c')+'">$'+tOwed.toFixed(2)+'</div></div>'
+    +'</div>';
+}
+
+// ── Event wiring ─────────────────────────────────────────
+el('btn-today').addEventListener('click',function(){currentWeekMon=getMonday(todayStr());renderWeek();renderSummer();});
+el('btn-toggle-log').addEventListener('click',function(){
+  var f=el('log-form'),open=f.style.display!=='none';
+  f.style.display=open?'none':'';
+  if(!open){
+    el('log-form-title').textContent='Log hours';
+    el('log-date').value=todayStr();el('log-start').value='10:00';
+    ['log-end','log-hours','log-extra-rate','log-extra-hrs','log-extra-note','log-reimb','log-reimb-note','log-note'].forEach(function(id){el(id).value='';});
+  }
+});
+el('btn-cancel-log').addEventListener('click',function(){el('log-form').style.display='none';});
+
+el('btn-add-entry').addEventListener('click',function(){
+  if(!activeSitter) return;
+  var date=el('log-date').value;if(!date) return;
+  var start=el('log-start').value,end=el('log-end').value,manual=el('log-hours').value;
+  var hrs=0;
+  if(start&&end){var p1=start.split(':'),p2=end.split(':');var calc=(parseInt(p2[0])*60+parseInt(p2[1])-parseInt(p1[0])*60-parseInt(p1[1]))/60;if(calc>0) hrs=calc;}
+  if(hrs<=0&&manual){hrs=parseFloat(manual);if(isNaN(hrs)||hrs<=0) hrs=0;}
+  if(hrs<=0) return;
+  var extraRate=parseFloat(el('log-extra-rate').value)||0;
+  var extraHrs=parseFloat(el('log-extra-hrs').value)||0;
+  var extra=extraRate&&extraHrs?Math.round(extraRate*extraHrs*100)/100:0;
+  var reimb=parseFloat(el('log-reimb').value)||0;
+  var s=sitters.find(function(x){return x.id===activeSitter;});
+  entries.push({id:Date.now()+'',sid:activeSitter,date:date,hrs:Math.round(hrs*100)/100,
+    pay:Math.round(hrs*s.rate*100)/100,extra:extra,extraRate:extraRate,extraHrs:extraHrs,
+    extraNote:el('log-extra-note').value.trim(),reimb:reimb,reimbNote:el('log-reimb-note').value.trim(),
+    note:el('log-note').value.trim(),start:start,end:end});
+  entries.sort(function(a,b){return a.date>b.date?-1:1;});
+  currentWeekMon=getMonday(date);
+  ['log-start','log-end','log-hours','log-note','log-extra-rate','log-extra-hrs','log-extra-note','log-reimb','log-reimb-note'].forEach(function(id){el(id).value='';});
+  el('log-form').style.display='none';
+  persist();renderWeek();renderSummer();
+});
+
+el('btn-save-sitter').addEventListener('click',function(){
+  var name=el('ns-name').value.trim(),rate=parseFloat(el('ns-rate').value);
+  if(!name||isNaN(rate)||rate<0) return;
+  sitters.push({id:Date.now()+'',name:name,rate:rate});
+  activeSitter=sitters[sitters.length-1].id;
+  el('ns-name').value='';el('ns-rate').value='';
+  el('add-sitter-form').style.display='none';
+  currentWeekMon=getMonday(todayStr());
+  persist();renderAll();
+});
+el('btn-cancel-sitter').addEventListener('click',function(){el('add-sitter-form').style.display='none';});
+
+// Trigger access token request on load if needed
+window.addEventListener('load',function(){
+  setTimeout(function(){
+    if(!accessToken){
+      // Auto-prompt handled by GSI; if needed user clicks sign-in button
+    }
+  },2000);
+});
+</script>
+</body>
+</html>
